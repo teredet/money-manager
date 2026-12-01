@@ -30,6 +30,7 @@
     />
 
     <template v-else>
+      <div class="sticky top-0 z-10 -mx-4 -mt-4 bg-zinc-950 px-4 pt-4 pb-4">
       <div class="mb-4 flex items-center justify-between gap-2">
         <div class="grid w-full grid-cols-3 gap-2">
           <button
@@ -93,7 +94,7 @@
         </button>
       </div>
 
-      <div class="mb-4 grid grid-cols-3 items-baseline gap-2 text-sm">
+      <div class="grid grid-cols-3 items-baseline gap-2 text-sm">
         <button
           type="button"
           class="text-left text-green-400"
@@ -116,6 +117,7 @@
         >
           {{ netText }}
         </span>
+      </div>
       </div>
 
       <p
