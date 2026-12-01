@@ -17,7 +17,7 @@
     @cancel="adding = false"
     @saved="onAccountSaved"
   />
-  <div v-else class="mx-auto w-full max-w-[960px] p-4 pb-20">
+  <div v-else class="mx-auto w-full max-w-[960px] p-4">
     <!-- Header -->
     <div class="flex justify-between items-center mb-4">
       <div v-if="showTotal" class="text-left">

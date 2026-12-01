@@ -1,5 +1,5 @@
 <template>
-  <div class="w-full p-4 pb-20">
+  <div class="w-full p-4">
     <div class="mb-4 flex w-full items-center">
       <button
         type="button"
@@ -37,7 +37,7 @@
         <select
           id="account-category"
           v-model="category"
-          class="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-white"
+          class="w-full appearance-none rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-white"
           required
         >
           <option v-for="item in categories" :key="item" :value="item">
@@ -53,7 +53,7 @@
         <select
           id="account-currency"
           v-model="currency"
-          class="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-white"
+          class="w-full appearance-none rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-white"
           required
         >
           <option v-for="code in currencies" :key="code" :value="code">

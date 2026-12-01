@@ -1,6 +1,6 @@
 <template>
   <nav
-    class="fixed bottom-0 left-0 w-full bg-zinc-900 flex justify-around py-2 shadow-md pb-6"
+    class="app-tab-bar fixed bottom-0 left-1/2 flex w-full max-w-[28rem] -translate-x-1/2 justify-around bg-zinc-900 pt-2 shadow-md"
   >
     <RouterLink
       v-for="item in items"

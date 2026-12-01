@@ -28,8 +28,20 @@ body {
 }
 
 #app {
-  width: min(100%, 1280px);
+  width: min(100%, 28rem);
   margin: 0 auto;
+}
+
+.app-shell {
+  padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
+}
+
+.app-tab-bar {
+  padding-bottom: calc(0.5rem + env(safe-area-inset-bottom));
+}
+
+.app-add {
+  bottom: calc(4.5rem + env(safe-area-inset-bottom));
 }
 
 * {

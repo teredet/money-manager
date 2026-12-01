@@ -1,5 +1,5 @@
 <template>
-  <div class="w-full p-4 pb-20">
+  <div class="w-full p-4">
     <div class="mb-4 flex items-center justify-between">
       <button
         type="button"

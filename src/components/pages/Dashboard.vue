@@ -136,7 +136,7 @@
       <button
         type="button"
         @click="adding = true"
-        class="fixed bottom-20 right-4 mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-green-500 text-3xl text-white shadow-lg"
+        class="app-add fixed right-4 flex h-14 w-14 items-center justify-center rounded-full bg-green-500 text-3xl text-white shadow-lg"
       >
         +
       </button>

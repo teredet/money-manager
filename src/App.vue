@@ -1,7 +1,11 @@
 <template>
   <p v-if="!ready" class="p-4">Завантаження…</p>
-  <AuthScreen v-else-if="!session" />
-  <div v-else>
+  <AuthScreen
+    v-else-if="!session || choosingPassword"
+    :recovery="choosingPassword"
+    @password-saved="choosingPassword = false"
+  />
+  <div v-else class="app-shell">
     <RouterView v-slot="{ Component }">
       <KeepAlive>
         <component :is="Component" />
@@ -17,23 +21,29 @@ import { supabase } from './supabase';
 import AuthScreen from './components/AuthScreen.vue';
 import BottomNav from './components/Navigation.vue';
 
+function isRecoveryLink() {
+  const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+  const query = new URLSearchParams(window.location.search);
+  return hash.get('type') === 'recovery' || query.get('type') === 'recovery';
+}
+
 const session = ref(null);
 const ready = ref(false);
+const choosingPassword = ref(isRecoveryLink());
 
 let authSubscription;
+
+const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
+  session.value = nextSession;
+  if (event === 'PASSWORD_RECOVERY') choosingPassword.value = true;
+});
+authSubscription = listener.subscription;
 
 onMounted(async () => {
   const { data, error } = await supabase.auth.getSession();
   if (error) console.error(error);
   session.value = data.session;
   ready.value = true;
-
-  const { data: listener } = supabase.auth.onAuthStateChange(
-    (_event, nextSession) => {
-      session.value = nextSession;
-    }
-  );
-  authSubscription = listener.subscription;
 });
 
 onUnmounted(() => {

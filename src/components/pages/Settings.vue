@@ -48,14 +48,14 @@
       </div>
 
       <div class="space-y-4">
-        <div v-for="type in defaultAccountTypes" :key="type.id">
+        <div v-for="type in defaultAccountTypes" :key="type.id" class="-mx-1">
           <label class="mb-1 block text-sm text-gray-300">
             {{ type.label }}
           </label>
           <select
             :value="defaultAccountIds[type.id]"
             @change="updateDefaultAccount(type.id, $event.target.value)"
-            class="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-white"
+            class="w-full appearance-none rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-white"
           >
             <option value="">No default</option>
             <option
