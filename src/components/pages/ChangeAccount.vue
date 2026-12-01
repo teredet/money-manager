@@ -50,11 +50,20 @@
         </select>
       </div>
 
+      <div>
+        <label class="mb-1 block text-sm text-gray-300">Currency</label>
+        <p
+          class="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-base text-gray-400"
+        >
+          {{ currency }}
+        </p>
+      </div>
+
       <p v-if="!currencyReady" class="text-sm text-gray-500">
         {{
           ratesStatus === 'loading'
-            ? 'Курс ще завантажується.'
-            : 'Немає курсу для цієї валюти.'
+            ? 'The rate is still loading.'
+            : 'No rate for this currency.'
         }}
       </p>
 
@@ -144,7 +153,7 @@ async function submit() {
   errorMessage.value = '';
 
   if (!currencyReady.value) {
-    errorMessage.value = 'Немає курсу для цієї валюти';
+    errorMessage.value = 'No rate for this currency';
     return;
   }
 

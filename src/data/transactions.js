@@ -18,7 +18,7 @@ export async function listTransactions() {
 }
 
 export async function insertTransaction(payload) {
-  await requireSession('Увійдіть, щоб зберегти транзакцію');
+  await requireSession('Sign in to save the transaction');
 
   const { data, error } = await supabase
     .from('transactions')

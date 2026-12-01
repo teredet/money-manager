@@ -62,7 +62,7 @@ export async function fetchUahRates() {
     'https://bank.gov.ua/NBUStatService/v1/statdirectory/exchange?json'
   );
   if (!nbuResponse.ok) {
-    throw new Error('Не вдалося отримати курс НБУ');
+    throw new Error('Could not load the NBU rate');
   }
 
   const rates = parseNbuRates(await nbuResponse.text());

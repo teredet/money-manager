@@ -80,18 +80,18 @@ export function wireAccountId(accountId) {
 export function validateNote(note) {
   if (note == null) return ok(null);
   if (typeof note !== 'string' || CONTROL_CHARS.test(note)) {
-    return fail('Некоректна нотатка');
+    return fail('Invalid note');
   }
 
   const trimmed = note.trim();
   if (!trimmed) return ok(null);
-  if (trimmed.length > NOTE_MAX_LENGTH) return fail('Нотатка задовга');
+  if (trimmed.length > NOTE_MAX_LENGTH) return fail('Note is too long');
   return ok(trimmed);
 }
 
 export function validateOccurredOn(value) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    return fail('Вкажіть дату');
+    return fail('Enter a date');
   }
 
   const year = Number(value.slice(0, 4));
@@ -103,7 +103,7 @@ export function validateOccurredOn(value) {
     date.getUTCMonth() !== month - 1 ||
     date.getUTCDate() !== day
   ) {
-    return fail('Некоректна дата');
+    return fail('Invalid date');
   }
 
   return ok(value);
@@ -116,13 +116,13 @@ export function validateAccountCurrencyCategory({
   currencies,
 }) {
   if (typeof category !== 'string' || !categories?.includes(category)) {
-    return fail('Невідома категорія');
+    return fail('Unknown category');
   }
   if (typeof currency !== 'string' || !currencies?.includes(currency)) {
-    return fail('Невідома валюта');
+    return fail('Unknown currency');
   }
   if (minorDigits(currency) == null) {
-    return fail('Невідома валюта');
+    return fail('Unknown currency');
   }
 
   return ok({ category, currency });
@@ -130,42 +130,42 @@ export function validateAccountCurrencyCategory({
 
 export function validateAccountRef(accountId, accounts) {
   if (accountId == null || accountId === '') {
-    return fail('Додайте рахунок, щоб створити транзакцію');
+    return fail('Add an account before creating a transaction');
   }
 
   const id = canonicalAccountId(accountId);
   if (id == null || !Array.isArray(accounts)) {
-    return fail('Обраний рахунок не знайдено');
+    return fail('Account not found');
   }
 
   const account = accounts.find((item) => canonicalAccountId(item?.id) === id);
-  if (!account) return fail('Обраний рахунок не знайдено');
+  if (!account) return fail('Account not found');
 
   const stored = account.currency;
   const currency =
     minorDigits(stored) != null ? stored : String(stored || '').toUpperCase();
   if (minorDigits(currency) == null) {
-    return fail('Валюта рахунку не підтримується');
+    return fail('This account currency is not supported');
   }
 
   return ok({ account, id, currency });
 }
 
 function validateName(name) {
-  if (typeof name !== 'string' || !name.trim()) return fail('Вкажіть назву');
+  if (typeof name !== 'string' || !name.trim()) return fail('Enter a name');
   return ok(name.trim());
 }
 
 function validateAccountAmount(amount, currency) {
-  if (typeof amount !== 'string') return fail('Некоректна сума');
+  if (typeof amount !== 'string') return fail('Invalid amount');
   const minor = parseMajorToMinor(amount, currency);
-  if (minor == null) return fail('Некоректна сума');
+  if (minor == null) return fail('Invalid amount');
   return ok(minor);
 }
 
 function validateTransactionAmount(amount, currency) {
   const parsed = validateAccountAmount(amount, currency);
-  if (!parsed.ok || parsed.value <= 0n) return fail('Некоректна сума');
+  if (!parsed.ok || parsed.value <= 0n) return fail('Invalid amount');
   return parsed;
 }
 
@@ -194,7 +194,7 @@ export function accountCreateWrite(draft) {
 
 export function accountUpdateWrite(account, draft) {
   if (!account || wireAccountId(account.id) == null) {
-    return fail('Обраний рахунок не знайдено');
+    return fail('Account not found');
   }
 
   const name = validateName(draft?.name);
@@ -204,19 +204,19 @@ export function accountUpdateWrite(account, draft) {
     typeof draft?.category !== 'string' ||
     !draft.categories?.includes(draft.category)
   ) {
-    return fail('Невідома категорія');
+    return fail('Unknown category');
   }
 
   const currency = account.currency;
   if (minorDigits(currency) == null) {
-    return fail('Валюта рахунку не підтримується');
+    return fail('This account currency is not supported');
   }
   if (
     draft.currency != null &&
     draft.currency !== '' &&
     draft.currency !== currency
   ) {
-    return fail('Валюта не збігається з рахунком');
+    return fail('Currency does not match the account');
   }
 
   const next = validateAccountAmount(draft?.amount, currency);
@@ -264,19 +264,19 @@ export function transactionWrite(draft, options = {}) {
   if (!ref.ok) return ref;
 
   const kind = draft?.kind;
-  if (kind !== 'income' && kind !== 'expense') return fail('Невідомий тип');
+  if (kind !== 'income' && kind !== 'expense') return fail('Unknown type');
 
   const category =
     typeof draft?.category === 'string' ? draft.category.trim() : '';
   if (!category || category.length > CATEGORY_MAX_LENGTH) {
-    return fail('Невідома категорія');
+    return fail('Unknown category');
   }
 
   const allowed = categoriesForKind(kind);
   const balanceChange =
     options.allowBalanceChange === true && category === BALANCE_CHANGE_CATEGORY;
   if (!balanceChange && !allowed.includes(category)) {
-    return fail('Категорія не відповідає типу транзакції');
+    return fail('Category does not match the transaction type');
   }
 
   if (
@@ -284,7 +284,7 @@ export function transactionWrite(draft, options = {}) {
     draft.currency !== '' &&
     draft.currency !== ref.value.currency
   ) {
-    return fail('Валюта не збігається з рахунком');
+    return fail('Currency does not match the account');
   }
 
   const amount = validateTransactionAmount(draft?.amount, ref.value.currency);

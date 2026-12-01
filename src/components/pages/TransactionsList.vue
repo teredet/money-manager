@@ -61,7 +61,7 @@
             >
               {{ getUahEquivalentText(transaction) }}
             </div>
-            <div v-else-if="transaction.note" class="text-[10px] text-gray-500">
+            <div v-if="transaction.note" class="text-[10px] text-gray-500">
               {{ transaction.note }}
             </div>
           </div>

@@ -305,7 +305,7 @@ async function saveEntry() {
     });
   } catch (error) {
     if (error?.name !== 'DataError') console.error(error);
-    entryError.value = error.message || 'Не вдалося зберегти транзакцію';
+    entryError.value = error.message || 'Could not save the transaction';
     return;
   }
 

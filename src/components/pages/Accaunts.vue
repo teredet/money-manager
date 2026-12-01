@@ -21,7 +21,7 @@
     <!-- Header -->
     <div class="flex justify-between items-center mb-4">
       <div v-if="showTotal" class="text-left">
-        <div class="text-3xl font-semibold text-green-600">{{ totalText }}</div>
+        <div class="text-3xl font-semibold text-green-400">{{ totalText }}</div>
         <p
           v-if="totalNote"
           class="mt-1 whitespace-pre-line text-xs font-normal text-gray-500"
@@ -29,7 +29,7 @@
           {{ totalNote }}
         </p>
       </div>
-      <div v-else class="text-3xl font-semibold text-green-600">**********</div>
+      <div v-else class="text-3xl font-semibold text-green-400">**********</div>
       <div class="flex items-center gap-2">
         <button
           type="button"
@@ -52,10 +52,8 @@
       </div>
     </div>
 
-    <p v-if="listsError" class="mb-3 text-sm text-red-600">{{ listsError }}</p>
-    <p v-else-if="!listsReady" class="mb-3 text-sm text-gray-500">
-      Завантаження…
-    </p>
+    <p v-if="listsError" class="mb-3 text-sm text-red-400">{{ listsError }}</p>
+    <p v-else-if="!listsReady" class="mb-3 text-sm text-gray-500">Loading…</p>
 
     <!-- Categories -->
     <div
@@ -82,14 +80,11 @@
         v-show="!isCollapsed(category)"
         class="border-t border-zinc-700 px-3 py-2"
       >
-        <p v-if="accounts.length === 0" class="py-2 text-sm text-gray-500">
-          Немає рахунків
-        </p>
         <button
           v-for="acc in accounts"
           :key="acc.id"
           type="button"
-          class="flex w-full items-center justify-between gap-3 border-b border-zinc-700 py-1 text-left last:border-none hover:bg-zinc-800/50"
+          class="flex min-h-11 w-full items-center justify-between gap-3 border-b border-zinc-700 py-3 text-left last:border-none hover:bg-zinc-800/50"
           @click="startEditing(acc)"
         >
           <div class="flex items-center gap-2">
@@ -105,7 +100,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onActivated } from 'vue';
+import { ref, computed, onActivated, onDeactivated, onMounted, onUnmounted, watch } from 'vue';
 import { Eye, EyeOff, Plus, Wallet } from 'lucide-vue-next';
 import {
   asMinor,
@@ -119,6 +114,7 @@ import { listAccounts } from '../../data/accounts.js';
 import { listAccountCatalog } from '../../data/catalog.js';
 import AddAccount from './AddAccount.vue';
 import ChangeAccount from './ChangeAccount.vue';
+import { tabBarHidden } from '../../shell.js';
 
 const categories = ref([]);
 const currencies = ref([]);
@@ -150,7 +146,7 @@ async function loadRates() {
     ratesStatus.value = 'ready';
   } catch (error) {
     ratesStatus.value = 'error';
-    ratesError.value = error?.message || 'Не вдалося отримати курс';
+    ratesError.value = error?.message || 'Could not load the exchange rate';
   }
 }
 
@@ -172,7 +168,10 @@ onMounted(() => {
   loadRates();
 });
 
-onActivated(fetchAccounts);
+onActivated(async () => {
+  syncTabBar();
+  await fetchAccounts();
+});
 
 function accountMinor(acc) {
   return asMinor(acc.amount_minor);
@@ -266,7 +265,7 @@ const totalText = computed(() => {
   if (state.kind === 'loading') return '…';
   if (state.kind === 'unmigrated') return '—';
   if (state.kind === 'ok') return formatMinor(state.sum, 'UAH');
-  return 'Немає курсу';
+  return 'No rate';
 });
 
 const totalUsd = computed(() => {
@@ -282,11 +281,11 @@ const totalNote = computed(() => {
   const state = totalState.value;
   const notes = [];
   if (state.kind === 'unmigrated') {
-    notes.push('Запустіть міграцію amount_minor у Supabase.');
+    notes.push('Run the amount_minor migration in Supabase.');
   }
   if (state.kind === 'missing' || state.kind === 'error') {
     const currencies = state.currencies?.join(', ');
-    notes.push(currencies ? `Немає курсу: ${currencies}` : state.message);
+    notes.push(currencies ? `No rate: ${currencies}` : state.message);
   }
   if (state.kind === 'ok' && state.usedForeign) {
     const parts = [];
@@ -294,8 +293,8 @@ const totalNote = computed(() => {
       parts.push(`${formatMinor(totalUsd.value, 'USD')}`);
     }
     if (state.nbuDate)
-      parts.push(`курс НБУ на ${formatRateDate(state.nbuDate)}`);
-    if (state.btcDate) parts.push(`BTC на ${formatRateDate(state.btcDate)}`);
+      parts.push(`NBU rate on ${formatRateDate(state.nbuDate)}`);
+    if (state.btcDate) parts.push(`BTC on ${formatRateDate(state.btcDate)}`);
     if (parts.length) notes.push(parts.join(' · '));
   }
   return notes.filter(Boolean).join('\n');
@@ -303,13 +302,17 @@ const totalNote = computed(() => {
 
 // === Групування рахунків за категоріями ===
 const groupedAccounts = computed(() => {
-  const groups = Object.fromEntries(
-    categories.value.map((category) => [category, []]),
-  );
-  for (const acc of accounts.value) {
-    if (!groups[acc.category]) groups[acc.category] = [];
-    groups[acc.category].push(acc);
+  const known = categories.value.filter(Boolean);
+  const extra = accounts.value
+    .map((account) => account.category)
+    .filter((category) => category && !known.includes(category));
+  const groups = {};
+
+  for (const category of [...known, ...extra]) {
+    const items = accounts.value.filter((account) => account.category === category);
+    if (items.length) groups[category] = items;
   }
+
   return groups;
 });
 
@@ -347,6 +350,20 @@ function onAccountSaved(account) {
 function startEditing(account) {
   editingAccount.value = account;
 }
+
+function syncTabBar() {
+  tabBarHidden.value = adding.value || editingAccount.value != null;
+}
+
+watch([adding, editingAccount], syncTabBar);
+
+onDeactivated(() => {
+  tabBarHidden.value = false;
+});
+
+onUnmounted(() => {
+  tabBarHidden.value = false;
+});
 
 function onAccountUpdated(account) {
   const index = accounts.value.findIndex((item) => item.id === account.id);

@@ -1,17 +1,17 @@
 <template>
-  <p v-if="!ready" class="p-4">Завантаження…</p>
+  <p v-if="!ready" class="p-4">Loading…</p>
   <AuthScreen
     v-else-if="!session || choosingPassword"
     :recovery="choosingPassword"
     @password-saved="choosingPassword = false"
   />
-  <div v-else class="app-shell">
+  <div v-else :class="tabBarHidden ? '' : 'app-shell'">
     <RouterView v-slot="{ Component }">
       <KeepAlive>
         <component :is="Component" />
       </KeepAlive>
     </RouterView>
-    <BottomNav />
+    <BottomNav v-if="!tabBarHidden" />
   </div>
 </template>
 
@@ -20,6 +20,7 @@ import { ref, onMounted, onUnmounted } from 'vue';
 import { supabase } from './supabase';
 import AuthScreen from './components/AuthScreen.vue';
 import BottomNav from './components/Navigation.vue';
+import { tabBarHidden } from './shell.js';
 
 function isRecoveryLink() {
   const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''));

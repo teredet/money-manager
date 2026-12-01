@@ -55,33 +55,33 @@ test('preserves a minor amount that JavaScript Number cannot represent', () => {
 });
 
 test('requires a positive amount and a real date', () => {
-  assert.equal(transactionWrite(expense({ amount: '' })).error, 'Некоректна сума');
-  assert.equal(transactionWrite(expense({ amount: '0' })).error, 'Некоректна сума');
-  assert.equal(transactionWrite(expense({ amount: '10.555' })).error, 'Некоректна сума');
-  assert.equal(transactionWrite(expense({ amount: 10.5 })).error, 'Некоректна сума');
-  assert.equal(transactionWrite(expense({ occurredOn: '' })).error, 'Вкажіть дату');
+  assert.equal(transactionWrite(expense({ amount: '' })).error, 'Invalid amount');
+  assert.equal(transactionWrite(expense({ amount: '0' })).error, 'Invalid amount');
+  assert.equal(transactionWrite(expense({ amount: '10.555' })).error, 'Invalid amount');
+  assert.equal(transactionWrite(expense({ amount: 10.5 })).error, 'Invalid amount');
+  assert.equal(transactionWrite(expense({ occurredOn: '' })).error, 'Enter a date');
   assert.equal(
     transactionWrite(expense({ occurredOn: '2026-02-31' })).error,
-    'Некоректна дата',
+    'Invalid date',
   );
   assert.equal(
     transactionWrite(expense({ occurredOn: '06.10.2026' })).error,
-    'Вкажіть дату',
+    'Enter a date',
   );
 });
 
 test('keeps the transaction category and currency consistent with the account', () => {
   assert.equal(
     transactionWrite(expense({ category: 'Salary' })).error,
-    'Категорія не відповідає типу транзакції',
+    'Category does not match the transaction type',
   );
   assert.equal(
     transactionWrite(expense({ kind: 'income', category: 'Food' })).error,
-    'Категорія не відповідає типу транзакції',
+    'Category does not match the transaction type',
   );
   assert.equal(
     transactionWrite(expense({ currency: 'USD' })).error,
-    'Валюта не збігається з рахунком',
+    'Currency does not match the account',
   );
   assert.equal(
     transactionWrite(expense({ kind: 'income', category: 'Salary', currency: 'UAH' }))
@@ -93,19 +93,19 @@ test('keeps the transaction category and currency consistent with the account', 
 test('rejects an account reference that is missing or not owned', () => {
   assert.equal(
     transactionWrite(expense({ accountId: '' })).error,
-    'Додайте рахунок, щоб створити транзакцію',
+    'Add an account before creating a transaction',
   );
   assert.equal(
     transactionWrite(expense({ accountId: '99' })).error,
-    'Обраний рахунок не знайдено',
+    'Account not found',
   );
   assert.equal(
     transactionWrite(expense({ accountId: 'abc' })).error,
-    'Обраний рахунок не знайдено',
+    'Account not found',
   );
   assert.equal(
     transactionWrite(expense({ accountId: 0 })).error,
-    'Обраний рахунок не знайдено',
+    'Account not found',
   );
   assert.equal(transactionWrite(expense({ accountId: '2' })).value.account_id, 2);
 });
@@ -115,9 +115,9 @@ test('stores an empty note as null and rejects a malformed one', () => {
   assert.equal(validateNote(null).value, null);
   assert.equal(transactionWrite(expense({ note: '' })).value.note, null);
   assert.equal(transactionWrite(expense({ note: 'ok\nline' })).value.note, 'ok\nline');
-  assert.equal(validateNote('bad\u0000note').error, 'Некоректна нотатка');
-  assert.equal(validateNote(12).error, 'Некоректна нотатка');
-  assert.equal(validateNote('x'.repeat(501)).error, 'Нотатка задовга');
+  assert.equal(validateNote('bad\u0000note').error, 'Invalid note');
+  assert.equal(validateNote(12).error, 'Invalid note');
+  assert.equal(validateNote('x'.repeat(501)).error, 'Note is too long');
 });
 
 test('requires an account category and currency from the same catalogs', () => {
@@ -142,7 +142,7 @@ test('requires an account category and currency from the same catalogs', () => {
       amount: '1',
       ...catalogs,
     }).error,
-    'Невідома категорія',
+    'Unknown category',
   );
   assert.equal(
     accountCreateWrite({
@@ -152,7 +152,7 @@ test('requires an account category and currency from the same catalogs', () => {
       amount: '1',
       ...catalogs,
     }).error,
-    'Невідома валюта',
+    'Unknown currency',
   );
   assert.equal(
     accountCreateWrite({
@@ -162,7 +162,7 @@ test('requires an account category and currency from the same catalogs', () => {
       amount: '1',
       ...catalogs,
     }).error,
-    'Невідома валюта',
+    'Unknown currency',
   );
 });
 
@@ -200,12 +200,12 @@ test('adjusts an account balance with an exact minor-unit transaction', () => {
     amount: '10',
     categories: catalogs.categories,
   });
-  assert.equal(mismatched.error, 'Валюта не збігається з рахунком');
+  assert.equal(mismatched.error, 'Currency does not match the account');
 });
 
 test('rejects a balance-change category from the transaction form', () => {
   assert.equal(
     transactionWrite(expense({ category: 'Balance change' })).error,
-    'Категорія не відповідає типу транзакції',
+    'Category does not match the transaction type',
   );
 });

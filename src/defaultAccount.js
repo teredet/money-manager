@@ -51,7 +51,7 @@ export async function saveDefaultAccounts(defaultAccounts, client) {
   if (sessionError) throw sessionError;
 
   const userId = sessionData.session?.user?.id;
-  if (!userId) throw new Error('Увійдіть, щоб зберегти налаштування');
+  if (!userId) throw new Error('Sign in to save settings');
 
   const expense = normalizeAccountId(defaultAccounts?.expense);
   const income = normalizeAccountId(defaultAccounts?.income);

@@ -23,11 +23,11 @@
           type="button"
           :disabled="busy"
           @click="signOut"
-          class="mx-auto block rounded-md bg-red-500 px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
+          class="mx-auto block rounded-full border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm font-medium text-gray-300 disabled:opacity-50"
         >
           Sign Out
         </button>
-        <p v-if="errorMessage" class="mt-3 text-sm text-red-600">
+        <p v-if="errorMessage" class="mt-3 text-sm text-red-400">
           {{ errorMessage }}
         </p>
       </div>
@@ -68,7 +68,7 @@
           </select>
         </div>
       </div>
-      <p v-if="settingsError" class="mt-3 text-sm text-red-600">
+      <p v-if="settingsError" class="mt-3 text-sm text-red-400">
         {{ settingsError }}
       </p>
     </div>
@@ -94,8 +94,10 @@
           :class="[
             'w-full rounded-full border px-3 py-2 text-sm font-medium transition-colors',
             selectedCategoryTab === categoryTab.id
-              ? 'border-green-500 bg-green-500 text-white'
-              : 'border-zinc-700 bg-zinc-800 text-gray-300 hover:bg-zinc-700',
+              ? categoryTab.id === 'expense'
+                ? 'border-red-500 bg-red-500/10 text-red-300'
+                : 'border-green-500 bg-green-500/10 text-green-300'
+              : 'border-zinc-700 bg-zinc-900 text-gray-300',
           ]"
         >
           {{ categoryTab.label }}
@@ -143,8 +145,9 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onActivated } from 'vue';
+import { onActivated, onDeactivated, onMounted, onUnmounted, ref, watch } from 'vue';
 import { ArrowLeft } from 'lucide-vue-next';
+import { tabBarHidden } from '../../shell.js';
 import { listAccounts } from '../../data/accounts.js';
 import { currentEmail, signOut as endSession } from '../../data/session.js';
 import {
@@ -230,6 +233,12 @@ function backToMain() {
   activeView.value = 'main';
 }
 
+function syncTabBar() {
+  tabBarHidden.value = activeView.value !== 'main';
+}
+
+watch(activeView, syncTabBar);
+
 onMounted(async () => {
   try {
     email.value = await currentEmail();
@@ -239,7 +248,18 @@ onMounted(async () => {
   await loadDefaults();
 });
 
-onActivated(loadAccounts);
+onActivated(() => {
+  syncTabBar();
+  loadAccounts();
+});
+
+onDeactivated(() => {
+  tabBarHidden.value = false;
+});
+
+onUnmounted(() => {
+  tabBarHidden.value = false;
+});
 
 async function signOut() {
   errorMessage.value = '';

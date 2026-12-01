@@ -15,8 +15,8 @@ export default defineConfig({
         short_name: 'Money',
         start_url: '/',
         display: 'standalone',
-        background_color: '#ffffff',
-        theme_color: '#4CAF50',
+        background_color: '#09090b',
+        theme_color: '#09090b',
         icons: [
           {
             src: '/icons/icon-192.png',

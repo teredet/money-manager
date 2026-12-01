@@ -66,8 +66,8 @@
       <p v-if="!currencyReady" class="text-sm text-gray-500">
         {{
           ratesStatus === 'loading'
-            ? 'Курс ще завантажується.'
-            : 'Немає курсу для цієї валюти.'
+            ? 'The rate is still loading.'
+            : 'No rate for this currency.'
         }}
       </p>
 
@@ -146,7 +146,7 @@ async function submit() {
   errorMessage.value = '';
 
   if (!currencyReady.value) {
-    errorMessage.value = 'Немає курсу для цієї валюти';
+    errorMessage.value = 'No rate for this currency';
     return;
   }
 

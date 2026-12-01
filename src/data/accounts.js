@@ -22,7 +22,7 @@ export async function createAccount(draft) {
   const built = accountCreateWrite(draft);
   if (!built.ok) throw new DataError(built.error);
 
-  await requireSession('Увійдіть, щоб зберегти рахунок');
+  await requireSession('Sign in to save the account');
 
   const { data, error } = await supabase
     .from('accounts')
@@ -30,7 +30,7 @@ export async function createAccount(draft) {
     .select();
 
   if (error) throw new Error(error.message);
-  if (!data?.[0]) throw new DataError('Не вдалося зберегти рахунок');
+  if (!data?.[0]) throw new DataError('Could not save the account');
   return withAmountMinor(data[0]);
 }
 
@@ -38,7 +38,7 @@ export async function updateAccount(account, draft) {
   const built = accountUpdateWrite(account, draft);
   if (!built.ok) throw new DataError(built.error);
 
-  await requireSession('Увійдіть, щоб змінити рахунок');
+  await requireSession('Sign in to change the account');
 
   const { data, error } = await supabase
     .from('accounts')
@@ -47,7 +47,7 @@ export async function updateAccount(account, draft) {
     .select();
 
   if (error) throw new Error(error.message);
-  if (!data?.[0]) throw new DataError('Не вдалося зберегти рахунок');
+  if (!data?.[0]) throw new DataError('Could not save the account');
 
   if (built.value.transaction) {
     await insertTransaction(built.value.transaction);
