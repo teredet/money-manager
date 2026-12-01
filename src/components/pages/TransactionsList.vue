@@ -27,10 +27,12 @@
           {{ group.label }}
         </div>
 
-        <div
+        <button
           v-for="transaction in group.items"
           :key="transaction.id"
-          class="flex items-center justify-between gap-3 rounded-lg border border-zinc-800 bg-zinc-900 p-3"
+          type="button"
+          class="flex w-full items-center justify-between gap-3 rounded-lg border border-zinc-800 bg-zinc-900 p-3 text-left"
+          @click="emit('edit', transaction)"
         >
           <div class="min-w-0 flex-1">
             <div class="truncate text-sm font-medium text-white">
@@ -65,7 +67,7 @@
               {{ transaction.note }}
             </div>
           </div>
-        </div>
+        </button>
       </div>
     </div>
 
@@ -106,7 +108,7 @@ const props = defineProps({
   },
 });
 
-const emit = defineEmits(['back']);
+const emit = defineEmits(['back', 'edit']);
 
 const title = props.category
   ? props.category

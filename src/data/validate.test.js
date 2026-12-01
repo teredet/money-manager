@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   accountCreateWrite,
   accountUpdateWrite,
+  transactionUpdateWrite,
   transactionWrite,
   validateNote,
 } from './validate.js';
@@ -201,6 +202,59 @@ test('adjusts an account balance with an exact minor-unit transaction', () => {
     categories: catalogs.categories,
   });
   assert.equal(mismatched.error, 'Currency does not match the account');
+});
+
+test('updates the amount, category, date, and note on the same account', () => {
+  const result = transactionUpdateWrite(
+    { id: 7, account_id: 1, kind: 'expense', category: 'Food' },
+    expense({
+      accountId: 2,
+      category: 'Bills',
+      amount: '2',
+      occurredOn: '2026-11-01',
+      note: 'tea',
+    }),
+  );
+
+  assert.equal(result.ok, true);
+  assert.equal(result.value.id, 7);
+  assert.equal(result.value.patch.account_id, undefined);
+  assert.equal(result.value.patch.kind, 'expense');
+  assert.equal(result.value.patch.category, 'Bills');
+  assert.equal(result.value.patch.amount_minor, '200');
+  assert.equal(result.value.patch.occurred_on, '2026-11-01');
+  assert.equal(result.value.patch.note, 'tea');
+});
+
+test('rejects an edit the transaction form would reject', () => {
+  assert.equal(
+    transactionUpdateWrite(
+      { id: 7, account_id: 1, category: 'Food' },
+      expense({ category: 'Salary' }),
+    ).error,
+    'Category does not match the transaction type',
+  );
+  assert.equal(
+    transactionUpdateWrite({ id: 'nope', account_id: 1 }, expense()).error,
+    'Transaction not found',
+  );
+});
+
+test('keeps a balance-change category only on a balance-change transaction', () => {
+  const kept = transactionUpdateWrite(
+    { id: 3, account_id: 1, kind: 'income', category: 'Balance change' },
+    expense({ kind: 'income', category: 'Balance change', amount: '1' }),
+  );
+  assert.equal(kept.ok, true);
+  assert.equal(kept.value.patch.category, 'Balance change');
+
+  assert.equal(
+    transactionUpdateWrite(
+      { id: 3, account_id: 1, kind: 'expense', category: 'Food' },
+      expense({ category: 'Balance change' }),
+    ).error,
+    'Category does not match the transaction type',
+  );
 });
 
 test('rejects a balance-change category from the transaction form', () => {

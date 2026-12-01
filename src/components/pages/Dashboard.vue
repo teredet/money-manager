@@ -6,6 +6,15 @@
     @saved="onTransactionSaved"
   />
 
+  <ChangeTransaction
+    v-else-if="editingTransaction"
+    :transaction="editingTransaction"
+    :accounts="accounts"
+    @cancel="editingTransaction = null"
+    @saved="onTransactionChanged"
+    @deleted="onTransactionChanged"
+  />
+
   <div v-else class="w-full p-4">
     <TransactionsList
       v-if="activeTransactionKind"
@@ -15,32 +24,10 @@
       :kind="activeTransactionKind"
       :category="activeTransactionCategory"
       @back="clearTransactionsView"
+      @edit="editingTransaction = $event"
     />
 
     <template v-else>
-      <div class="mb-4 grid grid-cols-[2.75rem_1fr_2.75rem] items-center">
-        <button
-          type="button"
-          class="icon-button"
-          aria-label="Previous period"
-          @click="shiftPeriod(-1)"
-        >
-          <ChevronLeft />
-        </button>
-        <div class="text-center text-base font-semibold text-white">
-          {{ periodLabel }}
-        </div>
-        <button
-          type="button"
-          class="icon-button disabled:opacity-30"
-          aria-label="Next period"
-          :disabled="nextPeriodDisabled"
-          @click="shiftPeriod(1)"
-        >
-          <ChevronRight />
-        </button>
-      </div>
-
       <div class="mb-4 flex items-center justify-between gap-2">
         <div class="grid w-full grid-cols-2 gap-2">
           <button
@@ -79,6 +66,29 @@
         </button>
       </div>
 
+      <div class="mb-4 grid grid-cols-[2.75rem_1fr_2.75rem] items-center">
+        <button
+          type="button"
+          class="icon-button"
+          aria-label="Previous period"
+          @click="shiftPeriod(-1)"
+        >
+          <ChevronLeft />
+        </button>
+        <div class="text-center text-base font-semibold text-white">
+          {{ periodLabel }}
+        </div>
+        <button
+          type="button"
+          class="icon-button disabled:opacity-30"
+          aria-label="Next period"
+          :disabled="nextPeriodDisabled"
+          @click="shiftPeriod(1)"
+        >
+          <ChevronRight />
+        </button>
+      </div>
+
       <div class="mb-4 grid grid-cols-3 items-baseline gap-2 text-sm">
         <button
           type="button"
@@ -104,26 +114,19 @@
         </span>
       </div>
 
-      <div class="w-full rounded-xl border border-zinc-800 bg-zinc-900 p-3">
-        <p
-          v-if="loadingTransactions"
-          class="mb-3 text-center text-sm text-gray-400"
-        >
-          Loading…
-        </p>
-        <p
-          v-else-if="transactionsError"
-          class="mb-3 text-center text-sm text-red-400"
-        >
-          {{ transactionsError }}
-        </p>
-        <p
-          v-else-if="!filteredTransactions.length"
-          class="mb-3 text-center text-sm text-gray-400"
-        >
-          No transactions in this period.
-        </p>
-
+      <p
+        v-if="loadingTransactions"
+        class="text-center text-sm text-gray-400"
+      >
+        Loading…
+      </p>
+      <p
+        v-else-if="transactionsError"
+        class="text-center text-sm text-red-400"
+      >
+        {{ transactionsError }}
+      </p>
+      <div v-else-if="visibleCategories.length">
         <div v-if="selectedTab === 'expense'" class="space-y-3">
           <button
             v-for="item in expenseCategories"
@@ -207,6 +210,7 @@ import { fetchUahRates } from '../../rates.js';
 import { listAccounts } from '../../data/accounts.js';
 import { listTransactions } from '../../data/transactions.js';
 import AddTransaction from './AddTransaction.vue';
+import ChangeTransaction from './ChangeTransaction.vue';
 import TransactionsList from './TransactionsList.vue';
 import { tabBarHidden } from '../../shell.js';
 
@@ -397,6 +401,12 @@ function totalForKind(kind) {
     );
 }
 
+const visibleCategories = computed(() =>
+  selectedTab.value === 'expense'
+    ? expenseCategories.value
+    : incomeCategories.value,
+);
+
 const incomeMinor = computed(() => totalForKind('income'));
 const expenseMinor = computed(() => totalForKind('expense'));
 const netMinor = computed(() => incomeMinor.value - expenseMinor.value);
@@ -414,6 +424,7 @@ const netText = computed(() => {
 
 const activeTransactionKind = ref(null);
 const activeTransactionCategory = ref(null);
+const editingTransaction = ref(null);
 
 const transactionList = computed(() => {
   const kind = activeTransactionKind.value ?? selectedTab.value;
@@ -438,6 +449,12 @@ function openTransactions(kind, category) {
 function clearTransactionsView() {
   activeTransactionKind.value = null;
   activeTransactionCategory.value = null;
+  editingTransaction.value = null;
+}
+
+async function onTransactionChanged() {
+  editingTransaction.value = null;
+  await loadTransactions();
 }
 
 async function loadAccounts() {
@@ -479,10 +496,13 @@ async function onTransactionSaved() {
 }
 
 function syncTabBar() {
-  tabBarHidden.value = adding.value || activeTransactionKind.value != null;
+  tabBarHidden.value =
+    adding.value ||
+    activeTransactionKind.value != null ||
+    editingTransaction.value != null;
 }
 
-watch([adding, activeTransactionKind], syncTabBar);
+watch([adding, activeTransactionKind, editingTransaction], syncTabBar);
 
 onMounted(loadRates);
 

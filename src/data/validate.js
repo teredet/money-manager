@@ -305,3 +305,22 @@ export function transactionWrite(draft, options = {}) {
     note: note.value,
   });
 }
+
+export function transactionUpdateWrite(transaction, draft) {
+  const id = wireAccountId(transaction?.id);
+  if (id == null) return fail('Transaction not found');
+
+  const built = transactionWrite(
+    { ...draft, accountId: transaction.account_id },
+    {
+      allowBalanceChange:
+        transaction.category === BALANCE_CHANGE_CATEGORY &&
+        draft?.category === BALANCE_CHANGE_CATEGORY,
+    },
+  );
+  if (!built.ok) return built;
+
+  const patch = { ...built.value };
+  delete patch.account_id;
+  return ok({ id, patch });
+}
