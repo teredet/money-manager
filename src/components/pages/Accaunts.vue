@@ -17,14 +17,16 @@
     @cancel="adding = false"
     @saved="onAccountSaved"
   />
-  <div v-else class="mx-auto w-full max-w-[960px] p-4">
+  <div v-else class="mx-auto w-full max-w-[960px] px-4 pb-4">
     <!-- Header -->
-    <div class="flex justify-between items-center mb-4">
+    <div
+      class="sticky top-0 z-10 -mx-4 flex items-center justify-between bg-zinc-950 px-4 pt-4 pb-4"
+    >
       <div v-if="showTotal" class="text-left">
         <div class="text-3xl font-semibold text-green-400">{{ totalText }}</div>
         <p
           v-if="totalNote"
-          class="mt-1 whitespace-pre-line text-xs font-normal text-gray-500"
+          class="mt-1 whitespace-pre-line text-lg font-normal text-gray-500"
         >
           {{ totalNote }}
         </p>
@@ -109,7 +111,7 @@ import {
   formatMinor,
   minorDigits,
 } from '../../money.js';
-import { fetchUahRates, formatRateDate } from '../../rates.js';
+import { fetchUahRates } from '../../rates.js';
 import { listAccounts } from '../../data/accounts.js';
 import { listAccountCatalog } from '../../data/catalog.js';
 import AddAccount from './AddAccount.vue';
@@ -214,8 +216,6 @@ const totalState = computed(() => {
   const missing = new Set();
   let sum = 0n;
   let usedForeign = false;
-  let nbuDate = null;
-  let btcDate = null;
 
   for (const acc of accounts.value) {
     const currency = String(acc.currency || '').toUpperCase();
@@ -245,8 +245,6 @@ const totalState = computed(() => {
 
     sum += converted;
     usedForeign = true;
-    if (currency === 'BTC') btcDate = quote.date;
-    else nbuDate = quote.date;
   }
 
   if (missing.size) {
@@ -257,7 +255,7 @@ const totalState = computed(() => {
     };
   }
 
-  return { kind: 'ok', sum, usedForeign, nbuDate, btcDate };
+  return { kind: 'ok', sum, usedForeign };
 });
 
 const totalText = computed(() => {
@@ -288,14 +286,9 @@ const totalNote = computed(() => {
     notes.push(currencies ? `No rate: ${currencies}` : state.message);
   }
   if (state.kind === 'ok' && state.usedForeign) {
-    const parts = [];
     if (totalUsd.value != null) {
-      parts.push(`${formatMinor(totalUsd.value, 'USD')}`);
+      notes.push(formatMinor(totalUsd.value, 'USD'));
     }
-    if (state.nbuDate)
-      parts.push(`NBU rate on ${formatRateDate(state.nbuDate)}`);
-    if (state.btcDate) parts.push(`BTC on ${formatRateDate(state.btcDate)}`);
-    if (parts.length) notes.push(parts.join(' · '));
   }
   return notes.filter(Boolean).join('\n');
 });
