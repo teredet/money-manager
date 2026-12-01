@@ -31,19 +31,23 @@
       </div>
       <div v-else class="text-3xl font-semibold text-green-600">**********</div>
       <div class="flex items-center gap-2">
-        <button @click="toggleTotal" class="text-sm text-gray-500">
-          <component
-            :is="showTotal ? EyeOff : Eye"
-            class="w-5 h-5 text-gray-600"
-          />
+        <button
+          type="button"
+          @click="toggleTotal"
+          class="icon-button"
+          :aria-label="showTotal ? 'Hide total' : 'Show total'"
+          :aria-pressed="showTotal"
+        >
+          <component :is="showTotal ? EyeOff : Eye" />
         </button>
         <button
+          type="button"
           @click="adding = true"
           :disabled="categories.length === 0 || currencies.length === 0"
-          class="flex h-9 w-9 items-center justify-center rounded-full text-xl font-semibold text-green-500 disabled:opacity-50"
+          class="icon-button icon-button-add disabled:opacity-50"
           aria-label="Add account"
         >
-          +
+          <Plus />
         </button>
       </div>
     </div>
@@ -102,7 +106,7 @@
 
 <script setup>
 import { ref, computed, onMounted, onActivated } from 'vue';
-import { Eye, EyeOff, Wallet } from 'lucide-vue-next';
+import { Eye, EyeOff, Plus, Wallet } from 'lucide-vue-next';
 import {
   asMinor,
   convertMinor,

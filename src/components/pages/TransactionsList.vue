@@ -1,17 +1,18 @@
 <template>
   <div class="w-full p-4">
-    <div class="mb-4 flex items-center justify-between">
+    <div class="mb-4 grid grid-cols-[2.75rem_1fr_2.75rem] items-center">
       <button
         type="button"
-        class="text-sm text-gray-400"
+        class="icon-button"
+        aria-label="Back"
         @click="$emit('back')"
       >
-        ← Back
+        <ArrowLeft />
       </button>
       <div class="text-center text-sm font-medium text-white">
         {{ title }}
       </div>
-      <div class="w-12" aria-hidden="true"></div>
+      <span aria-hidden="true"></span>
     </div>
 
     <div v-if="transactions.length" class="space-y-3">
@@ -79,6 +80,7 @@
 
 <script setup>
 import { computed } from 'vue';
+import { ArrowLeft } from 'lucide-vue-next';
 import { asMinor, convertMinor, formatMinor } from '../../money.js';
 
 const props = defineProps({

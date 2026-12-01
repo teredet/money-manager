@@ -37,9 +37,9 @@
       v-else-if="activeView === 'default-account'"
       class="rounded-lg border border-zinc-800 bg-zinc-900 p-4"
     >
-      <div class="mb-4 grid grid-cols-[24px_1fr_24px] items-center gap-3">
-        <button type="button" class="text-sm text-gray-400" @click="backToMain">
-          ←
+      <div class="mb-4 grid grid-cols-[2.75rem_1fr_2.75rem] items-center gap-3">
+        <button type="button" class="icon-button" aria-label="Back" @click="backToMain">
+          <ArrowLeft />
         </button>
         <h3 class="text-center text-lg font-semibold text-white">
           Default account
@@ -77,9 +77,9 @@
       v-else-if="activeView === 'categories'"
       class="rounded-lg border border-zinc-800 bg-zinc-900 p-4"
     >
-      <div class="mb-4 grid grid-cols-[24px_1fr_24px] items-center gap-3">
-        <button type="button" class="text-sm text-gray-400" @click="backToMain">
-          ←
+      <div class="mb-4 grid grid-cols-[2.75rem_1fr_2.75rem] items-center gap-3">
+        <button type="button" class="icon-button" aria-label="Back" @click="backToMain">
+          <ArrowLeft />
         </button>
         <h3 class="text-center text-lg font-semibold text-white">Categories</h3>
         <span aria-hidden="true"></span>
@@ -114,9 +114,9 @@
       v-else-if="activeView === 'regular-payments'"
       class="rounded-lg border border-zinc-800 bg-zinc-900 p-4"
     >
-      <div class="mb-4 grid grid-cols-[24px_1fr_24px] items-center gap-3">
-        <button type="button" class="text-sm text-gray-400" @click="backToMain">
-          ←
+      <div class="mb-4 grid grid-cols-[2.75rem_1fr_2.75rem] items-center gap-3">
+        <button type="button" class="icon-button" aria-label="Back" @click="backToMain">
+          <ArrowLeft />
         </button>
         <h3 class="text-center text-lg font-semibold text-white">
           Regular payments
@@ -130,9 +130,9 @@
       v-else-if="activeView === 'budget'"
       class="rounded-lg border border-zinc-800 bg-zinc-900 p-4"
     >
-      <div class="mb-4 grid grid-cols-[24px_1fr_24px] items-center gap-3">
-        <button type="button" class="text-sm text-gray-400" @click="backToMain">
-          ←
+      <div class="mb-4 grid grid-cols-[2.75rem_1fr_2.75rem] items-center gap-3">
+        <button type="button" class="icon-button" aria-label="Back" @click="backToMain">
+          <ArrowLeft />
         </button>
         <h3 class="text-center text-lg font-semibold text-white">Budget</h3>
         <span aria-hidden="true"></span>
@@ -144,6 +144,7 @@
 
 <script setup>
 import { ref, onMounted, onActivated } from 'vue';
+import { ArrowLeft } from 'lucide-vue-next';
 import { listAccounts } from '../../data/accounts.js';
 import { currentEmail, signOut as endSession } from '../../data/session.js';
 import {

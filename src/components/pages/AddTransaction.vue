@@ -1,17 +1,18 @@
 <template>
   <div class="w-full p-4">
-    <div class="mb-4 flex w-full items-center">
+    <div class="mb-4 grid grid-cols-[2.75rem_1fr_2.75rem] items-center">
       <button
         type="button"
-        class="mr-auto text-sm text-gray-400"
+        class="icon-button"
+        aria-label="Back"
         @click="$emit('cancel')"
       >
-        ←
+        <ArrowLeft />
       </button>
-      <h2 class="flex-1 text-center text-lg font-semibold text-white">
+      <h2 class="text-center text-lg font-semibold text-white">
         Add transaction
       </h2>
-      <span class="w-12" aria-hidden="true"></span>
+      <span aria-hidden="true"></span>
     </div>
 
     <div class="mb-4 grid w-full grid-cols-2 gap-2">
@@ -33,7 +34,7 @@
       </button>
     </div>
 
-    <form class="space-y-3" @submit.prevent="saveEntry">
+    <form class="min-w-0 space-y-3" @submit.prevent="saveEntry">
       <div>
         <label class="mb-1 block text-sm text-gray-300" for="entry-amount"
           >Amount</label
@@ -139,7 +140,7 @@
         </select>
       </div>
 
-      <div>
+      <div class="grid min-w-0">
         <label class="mb-1 block text-sm text-gray-300" for="entry-date"
           >Date</label
         >
@@ -147,7 +148,7 @@
           id="entry-date"
           v-model="entryDate"
           type="date"
-          class="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-white"
+          class="block w-full min-w-0 max-w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-base text-white"
         />
       </div>
 
@@ -178,7 +179,7 @@
 
 <script setup>
 import { computed, onMounted, ref, watch, watchEffect } from 'vue';
-import { Wallet } from 'lucide-vue-next';
+import { ArrowLeft, Wallet } from 'lucide-vue-next';
 import { asMinor, formatMinor, minorDigits } from '../../money.js';
 import { getDefaultAccountId } from '../../defaultAccount.js';
 import { createTransaction } from '../../data/transactions.js';

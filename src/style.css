@@ -51,3 +51,38 @@ body {
 button {
   font: inherit;
 }
+
+.icon-button {
+  display: flex;
+  height: 2.75rem;
+  width: 2.75rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  color: #e4e4e7;
+}
+
+.icon-button svg {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.icon-button-add {
+  color: #4ade80;
+}
+
+input[type="date"] {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+input[type="date"]::-webkit-date-and-time-value,
+input[type="date"]::-webkit-datetime-edit {
+  display: block;
+  min-width: 0;
+  width: 100%;
+  overflow: hidden;
+}

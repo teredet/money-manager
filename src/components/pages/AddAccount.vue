@@ -1,17 +1,18 @@
 <template>
   <div class="w-full p-4">
-    <div class="mb-4 flex w-full items-center">
+    <div class="mb-4 grid grid-cols-[2.75rem_1fr_2.75rem] items-center">
       <button
         type="button"
-        class="mr-auto text-sm text-gray-400"
+        class="icon-button"
+        aria-label="Back"
         @click="emit('cancel')"
       >
-        ←
+        <ArrowLeft />
       </button>
-      <h2 class="flex-1 text-center text-lg font-semibold text-white">
+      <h2 class="text-center text-lg font-semibold text-white">
         New account
       </h2>
-      <span class="w-12" aria-hidden="true"></span>
+      <span aria-hidden="true"></span>
     </div>
 
     <form class="space-y-3" @submit.prevent="submit">
@@ -103,6 +104,7 @@
 
 <script setup>
 import { computed, ref } from 'vue';
+import { ArrowLeft } from 'lucide-vue-next';
 import { createAccount } from '../../data/accounts.js';
 
 const props = defineProps({
