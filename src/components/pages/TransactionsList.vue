@@ -36,7 +36,7 @@
         >
           <div class="min-w-0 flex-1">
             <div class="truncate text-sm font-medium text-white">
-              {{ transaction.category }}
+              {{ categoryLabel(transaction) }}
             </div>
             <div class="text-[11px] text-gray-400">
               {{ getAccountName(transaction.account_id) }}
@@ -47,12 +47,10 @@
             <div
               :class="[
                 'text-sm font-semibold',
-                transaction.kind === 'expense'
-                  ? 'text-red-400'
-                  : 'text-green-400',
+                moneyIn(transaction) ? 'text-green-400' : 'text-red-400',
               ]"
             >
-              {{ transaction.kind === 'expense' ? '-' : '+' }}
+              {{ moneyIn(transaction) ? '+' : '-' }}
               {{
                 formatMinorValue(transaction.amount_minor, transaction.currency)
               }}
@@ -84,6 +82,7 @@
 import { computed } from 'vue';
 import { ArrowLeft } from 'lucide-vue-next';
 import { asMinor, convertMinor, formatMinor } from '../../money.js';
+import { refundTarget, transferPrefix } from '../../data/validate.js';
 
 const props = defineProps({
   transactions: {
@@ -114,7 +113,9 @@ const title = props.category
   ? props.category
   : props.kind === 'expense'
     ? 'Expenses'
-    : 'Income';
+    : props.kind === 'income'
+      ? 'Income'
+      : 'Transfers';
 
 const accountLookup = computed(
   () =>
@@ -169,13 +170,34 @@ function minorOf(value) {
   return asMinor(value) ?? 0n;
 }
 
+function absoluteMinor(value) {
+  const minor = minorOf(value);
+  return minor < 0n ? -minor : minor;
+}
+
+function moneyIn(transaction) {
+  const refund = refundTarget(transaction.category);
+  if (transferPrefix(transaction.category)) {
+    return String(transaction.category).endsWith(':in');
+  }
+  if (refund) return transaction.kind === 'expense';
+  return transaction.kind !== 'expense';
+}
+
+function categoryLabel(transaction) {
+  if (transferPrefix(transaction.category)) return 'Transfer';
+  const target = refundTarget(transaction.category);
+  if (target) return `Refund · ${target}`;
+  return transaction.category;
+}
+
 function getUahEquivalentText(transaction) {
   const currency = transaction.currency || 'UAH';
   if (!currency || currency === 'UAH') return '';
 
   const rate = props.rates?.[currency]?.perUnit ?? '1';
   const converted = convertMinor(
-    minorOf(transaction.amount_minor),
+    absoluteMinor(transaction.amount_minor),
     currency,
     'UAH',
     rate,
@@ -186,6 +208,6 @@ function getUahEquivalentText(transaction) {
 }
 
 function formatMinorValue(amountMinor, currency) {
-  return formatMinor(minorOf(amountMinor), currency || 'UAH');
+  return formatMinor(absoluteMinor(amountMinor), currency || 'UAH');
 }
 </script>

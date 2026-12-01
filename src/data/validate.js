@@ -25,6 +25,26 @@ export const EXPENSE_CATEGORIES = Object.freeze([
 ]);
 
 export const BALANCE_CHANGE_CATEGORY = 'Balance change';
+export const REFUND_CATEGORY = 'Refund';
+
+export function oppositeKind(kind) {
+  if (kind === 'expense') return 'income';
+  if (kind === 'income') return 'expense';
+  return null;
+}
+
+export function refundTarget(category) {
+  if (typeof category !== 'string' || !category.startsWith('Refund:')) return null;
+  const target = category.slice('Refund:'.length);
+  return target || null;
+}
+
+export function presentedKind(transaction) {
+  const kind = transaction?.kind;
+  if (transferPrefix(transaction?.category)) return 'transfer';
+  if (refundTarget(transaction?.category)) return oppositeKind(kind);
+  return kind ?? null;
+}
 
 const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/;
 
@@ -36,10 +56,16 @@ function ok(value) {
   return { ok: true, value };
 }
 
-export function categoriesForKind(kind) {
+export function baseCategoriesForKind(kind) {
   if (kind === 'income') return INCOME_CATEGORIES;
   if (kind === 'expense') return EXPENSE_CATEGORIES;
   return [];
+}
+
+export function categoriesForKind(kind) {
+  const categories = baseCategoriesForKind(kind);
+  if (!categories.length) return [];
+  return [...categories, REFUND_CATEGORY];
 }
 
 export function todayIsoDate(timeZone = 'Europe/Kyiv', now = new Date()) {
@@ -272,10 +298,11 @@ export function transactionWrite(draft, options = {}) {
     return fail('Unknown category');
   }
 
-  const allowed = categoriesForKind(kind);
   const balanceChange =
     options.allowBalanceChange === true && category === BALANCE_CHANGE_CATEGORY;
-  if (!balanceChange && !allowed.includes(category)) {
+  const refund = category === REFUND_CATEGORY;
+  const allowed = baseCategoriesForKind(kind);
+  if (!balanceChange && !refund && !allowed.includes(category)) {
     return fail('Category does not match the transaction type');
   }
 
@@ -296,19 +323,100 @@ export function transactionWrite(draft, options = {}) {
   const note = validateNote(draft?.note);
   if (!note.ok) return note;
 
+  let storedKind = kind;
+  let storedCategory = category;
+  let storedAmount = amount.value;
+
+  if (refund) {
+    const targetKind = oppositeKind(kind);
+    const target =
+      typeof draft?.refundCategory === 'string'
+        ? draft.refundCategory.trim()
+        : '';
+    if (!target) return fail('Select a category');
+    if (!baseCategoriesForKind(targetKind).includes(target)) {
+      return fail('Category does not match the transaction type');
+    }
+    storedKind = targetKind;
+    storedCategory = `Refund:${target}`;
+    storedAmount = amount.value;
+  }
+
   return ok({
     account_id: wireAccountId(ref.value.id),
-    kind,
-    category,
-    amount_minor: minorToWire(amount.value),
+    kind: storedKind,
+    category: storedCategory,
+    amount_minor: minorToWire(storedAmount),
     occurred_on: occurred.value,
     note: note.value,
+  });
+}
+
+export function transferPairKey() {
+  return `Transfer:${crypto.randomUUID()}`;
+}
+
+export function transferPrefix(category) {
+  if (typeof category !== 'string') return null;
+  const match = category.match(/^(Transfer:[^:]+)/);
+  return match?.[1] ?? null;
+}
+
+export function transferWrite(draft, pairCategory = transferPairKey()) {
+  const from = validateAccountRef(draft?.fromAccountId, draft?.accounts);
+  if (!from.ok) return from;
+  const to = validateAccountRef(draft?.toAccountId, draft?.accounts);
+  if (!to.ok) return to;
+  if (from.value.id === to.value.id) return fail('Choose a different account');
+
+  const sameCurrency = from.value.currency === to.value.currency;
+  const removed = validateTransactionAmount(
+    sameCurrency ? draft?.amount : (draft?.fromAmount ?? draft?.amount),
+    from.value.currency,
+  );
+  if (!removed.ok) return sameCurrency ? removed : fail('Enter the amount to remove');
+  const added = sameCurrency
+    ? removed
+    : validateTransactionAmount(draft?.toAmount, to.value.currency);
+  if (!added.ok) return fail('Enter the amount to add');
+  const occurred = validateOccurredOn(draft?.occurredOn);
+  if (!occurred.ok) return occurred;
+  const note = validateNote(draft?.note);
+  if (!note.ok) return note;
+
+  const prefix = transferPrefix(pairCategory);
+  if (!prefix) return fail('Transaction not found');
+
+  const shared = {
+    occurred_on: occurred.value,
+    note: note.value,
+  };
+
+  return ok({
+    out: {
+      ...shared,
+      account_id: wireAccountId(from.value.id),
+      kind: 'expense',
+      category: `${prefix}:out`,
+      amount_minor: minorToWire(removed.value),
+    },
+    in: {
+      ...shared,
+      account_id: wireAccountId(to.value.id),
+      kind: 'income',
+      category: `${prefix}:in`,
+      amount_minor: minorToWire(added.value),
+    },
   });
 }
 
 export function transactionUpdateWrite(transaction, draft) {
   const id = wireAccountId(transaction?.id);
   if (id == null) return fail('Transaction not found');
+  const currentKind = presentedKind(transaction);
+  if (currentKind && draft?.kind !== currentKind) {
+    return fail('Type cannot be changed');
+  }
 
   const built = transactionWrite(
     { ...draft, accountId: transaction.account_id },

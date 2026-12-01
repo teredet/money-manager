@@ -15,27 +15,16 @@
       <span aria-hidden="true"></span>
     </div>
 
-    <div class="mb-4 grid w-full grid-cols-2 gap-2">
-      <button
-        v-for="type in entryTypes"
-        :key="type.id"
-        type="button"
-        @click="entryType = type.id"
-        :class="[
-          'w-full rounded-full border px-3 py-2 text-sm font-medium transition-colors',
-          entryType === type.id
-            ? type.id === 'expense'
-              ? 'border-red-500 bg-red-500/10 text-red-300'
-              : 'border-green-500 bg-green-500/10 text-green-300'
-            : 'border-zinc-700 bg-zinc-900 text-gray-300',
-        ]"
-      >
-        {{ type.label }}
-      </button>
-    </div>
-
     <form class="min-w-0 space-y-3" @submit.prevent="saveEntry">
       <div>
+        <label class="mb-1 block text-sm text-gray-300">Type</label>
+        <p
+          class="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-base text-gray-400"
+        >
+          {{ typeLabel }}
+        </p>
+      </div>
+      <div v-if="entryType !== 'transfer' || !currenciesDiffer">
         <label class="mb-1 block text-sm text-gray-300" for="edit-amount"
           >Amount</label
         >
@@ -50,7 +39,164 @@
         />
       </div>
 
-      <div>
+      <template v-if="entryType === 'transfer' && currenciesDiffer">
+        <div>
+          <label class="mb-1 block text-sm text-gray-300" for="edit-remove"
+            >Remove · {{ selectedFromAccount?.currency }}</label
+          >
+          <input
+            id="edit-remove"
+            v-model="entryAmount"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            class="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-white"
+            required
+          />
+        </div>
+        <div>
+          <label class="mb-1 block text-sm text-gray-300" for="edit-add"
+            >Add · {{ selectedToAccount?.currency }}</label
+          >
+          <input
+            id="edit-add"
+            v-model="entryAdded"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            class="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-white"
+            required
+          />
+        </div>
+      </template>
+
+      <div v-if="entryType === 'transfer'">
+        <label class="mb-1 block text-sm text-gray-300" for="edit-from"
+          >From</label
+        >
+        <div class="space-y-2">
+          <button
+            type="button"
+            class="w-full rounded-lg border border-emerald-500 bg-emerald-500/10 p-2 text-left transition-colors"
+            @click="toggleFromList"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex min-w-0 items-center gap-2">
+                <div
+                  class="flex h-8 w-8 items-center justify-center rounded-full bg-zinc-800 text-zinc-200"
+                >
+                  <Wallet class="h-3.5 w-3.5" />
+                </div>
+                <div class="min-w-0">
+                  <div class="truncate text-sm font-medium text-white">
+                    {{ selectedFromAccount?.name || 'Select account' }}
+                  </div>
+                </div>
+              </div>
+              <div class="text-right text-sm font-semibold text-white">
+                {{
+                  selectedFromAccount ? formatAccount(selectedFromAccount) : '—'
+                }}
+              </div>
+            </div>
+          </button>
+          <div v-if="fromListOpen" class="space-y-2">
+            <button
+              v-for="account in accounts"
+              :key="account.id"
+              type="button"
+              :class="[
+                'w-full rounded-lg border p-2 text-left transition-colors',
+                fromAccountId === String(account.id)
+                  ? 'border-emerald-500 bg-emerald-500/10'
+                  : 'border-zinc-700 bg-zinc-900',
+              ]"
+              @click="selectFromAccount(account)"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex min-w-0 items-center gap-2">
+                  <div
+                    class="flex h-8 w-8 items-center justify-center rounded-full bg-zinc-800 text-zinc-200"
+                  >
+                    <Wallet class="h-3.5 w-3.5" />
+                  </div>
+                  <div class="min-w-0">
+                    <div class="truncate text-sm font-medium text-white">
+                      {{ account.name }}
+                    </div>
+                  </div>
+                </div>
+                <div class="text-right text-sm font-semibold text-white">
+                  {{ formatAccount(account) }}
+                </div>
+              </div>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div v-if="entryType === 'transfer'">
+        <label class="mb-1 block text-sm text-gray-300" for="edit-to">To</label>
+        <div class="space-y-2">
+          <button
+            type="button"
+            class="w-full rounded-lg border border-emerald-500 bg-emerald-500/10 p-2 text-left transition-colors"
+            @click="toggleToList"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex min-w-0 items-center gap-2">
+                <div
+                  class="flex h-8 w-8 items-center justify-center rounded-full bg-zinc-800 text-zinc-200"
+                >
+                  <Wallet class="h-3.5 w-3.5" />
+                </div>
+                <div class="min-w-0">
+                  <div class="truncate text-sm font-medium text-white">
+                    {{ selectedToAccount?.name || 'Select account' }}
+                  </div>
+                </div>
+              </div>
+              <div class="text-right text-sm font-semibold text-white">
+                {{ selectedToAccount ? formatAccount(selectedToAccount) : '—' }}
+              </div>
+            </div>
+          </button>
+          <div v-if="toListOpen" class="space-y-2">
+            <button
+              v-for="account in accounts"
+              :key="account.id"
+              type="button"
+              :class="[
+                'w-full rounded-lg border p-2 text-left transition-colors',
+                toAccountId === String(account.id)
+                  ? 'border-emerald-500 bg-emerald-500/10'
+                  : 'border-zinc-700 bg-zinc-900',
+              ]"
+              @click="selectToAccount(account)"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex min-w-0 items-center gap-2">
+                  <div
+                    class="flex h-8 w-8 items-center justify-center rounded-full bg-zinc-800 text-zinc-200"
+                  >
+                    <Wallet class="h-3.5 w-3.5" />
+                  </div>
+                  <div class="min-w-0">
+                    <div class="truncate text-sm font-medium text-white">
+                      {{ account.name }}
+                    </div>
+                  </div>
+                </div>
+                <div class="text-right text-sm font-semibold text-white">
+                  {{ formatAccount(account) }}
+                </div>
+              </div>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div v-else>
         <label class="mb-1 block text-sm text-gray-300">Account</label>
         <p
           class="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-base text-gray-400"
@@ -59,7 +205,7 @@
         </p>
       </div>
 
-      <div>
+      <div v-if="entryType !== 'transfer'">
         <label class="mb-1 block text-sm text-gray-300" for="edit-category"
           >Category</label
         >
@@ -71,6 +217,26 @@
         >
           <option
             v-for="category in currentCategories"
+            :key="category"
+            :value="category"
+          >
+            {{ category }}
+          </option>
+        </select>
+      </div>
+
+      <div v-if="entryCategory === 'Refund' && entryType !== 'transfer'">
+        <label class="mb-1 block text-sm text-gray-300" for="edit-refund"
+          >Refund of</label
+        >
+        <select
+          id="edit-refund"
+          v-model="refundCategory"
+          class="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-white"
+          required
+        >
+          <option
+            v-for="category in refundCategories"
             :key="category"
             :value="category"
           >
@@ -166,15 +332,22 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue';
-import { ArrowLeft } from 'lucide-vue-next';
-import { formatMinorInput } from '../../money.js';
+import { ArrowLeft, Wallet } from 'lucide-vue-next';
+import { asMinor, formatMinor, formatMinorInput, minorDigits } from '../../money.js';
 import {
   deleteTransaction,
   updateTransaction,
+  updateTransfer,
 } from '../../data/transactions.js';
 import {
   BALANCE_CHANGE_CATEGORY,
+  REFUND_CATEGORY,
+  baseCategoriesForKind,
   categoriesForKind,
+  oppositeKind,
+  presentedKind,
+  refundTarget,
+  transferPrefix,
 } from '../../data/validate.js';
 
 const props = defineProps({
@@ -186,14 +359,85 @@ const props = defineProps({
     type: Array,
     default: () => [],
   },
+  transactions: {
+    type: Array,
+    default: () => [],
+  },
 });
 
 const emit = defineEmits(['cancel', 'saved', 'deleted']);
 
-const entryTypes = [
-  { id: 'expense', label: 'Expense' },
-  { id: 'income', label: 'Income' },
-];
+const typeLabels = {
+  expense: 'Expense',
+  income: 'Income',
+  transfer: 'Transfer',
+};
+
+const entryType = presentedKind(props.transaction) || 'expense';
+const typeLabel = typeLabels[entryType] ?? 'Expense';
+const refundOf = refundTarget(props.transaction.category);
+
+function transferLegs() {
+  const prefix = transferPrefix(props.transaction.category);
+  const other = props.transactions.find(
+    (item) =>
+      transferPrefix(item.category) === prefix &&
+      String(item.id) !== String(props.transaction.id),
+  );
+  const outgoing = String(props.transaction.category).endsWith(':out')
+    ? props.transaction
+    : other;
+  const incoming = outgoing === props.transaction ? other : props.transaction;
+  return { outgoing, incoming };
+}
+
+const legs = transferLegs();
+const fromAccountId = ref(
+  legs.outgoing ? String(legs.outgoing.account_id) : '',
+);
+const toAccountId = ref(legs.incoming ? String(legs.incoming.account_id) : '');
+const fromListOpen = ref(false);
+const toListOpen = ref(false);
+
+const selectedFromAccount = computed(() =>
+  props.accounts.find((item) => String(item.id) === fromAccountId.value),
+);
+const selectedToAccount = computed(() =>
+  props.accounts.find((item) => String(item.id) === toAccountId.value),
+);
+
+const currenciesDiffer = computed(() => {
+  const from = selectedFromAccount.value?.currency;
+  const to = selectedToAccount.value?.currency;
+  return Boolean(from && to && from !== to);
+});
+
+function formatAccount(account) {
+  const code = String(account?.currency || '').toUpperCase();
+  const amountMinor = asMinor(account?.amount_minor);
+  if (amountMinor == null || minorDigits(code) == null) return '—';
+  return formatMinor(amountMinor, code);
+}
+
+function toggleFromList() {
+  fromListOpen.value = !fromListOpen.value;
+  if (fromListOpen.value) toListOpen.value = false;
+}
+
+function toggleToList() {
+  toListOpen.value = !toListOpen.value;
+  if (toListOpen.value) fromListOpen.value = false;
+}
+
+function selectFromAccount(account) {
+  fromAccountId.value = String(account.id);
+  fromListOpen.value = false;
+}
+
+function selectToAccount(account) {
+  toAccountId.value = String(account.id);
+  toListOpen.value = false;
+}
 
 const account = computed(() =>
   props.accounts.find(
@@ -210,12 +454,22 @@ const accountLabel = computed(() => {
   return `${name} · ${currency.value}`;
 });
 
-const entryType = ref(
-  props.transaction.kind === 'income' ? 'income' : 'expense',
+const entryCategory = ref(
+  refundOf ? REFUND_CATEGORY : props.transaction.category || '',
 );
-const entryCategory = ref(props.transaction.category || '');
+const refundCategory = ref(refundOf ?? '');
 const entryAmount = ref(
   formatMinorInput(props.transaction.amount_minor, currency.value),
+);
+const entryAdded = ref(
+  legs.incoming
+    ? formatMinorInput(
+        legs.incoming.amount_minor,
+        selectedToAccount.value?.currency ||
+          legs.incoming.currency ||
+          currency.value,
+      )
+    : '',
 );
 const entryDate = ref(props.transaction.occurred_on || '');
 const entryNote = ref(props.transaction.note || '');
@@ -224,11 +478,15 @@ const busy = ref(false);
 const confirmingDelete = ref(false);
 const ready = ref(false);
 
+const refundCategories = computed(() =>
+  baseCategoriesForKind(oppositeKind(entryType)),
+);
+
 const currentCategories = computed(() => {
-  const categories = [...categoriesForKind(entryType.value)];
+  const categories = [...categoriesForKind(entryType)];
   if (
     props.transaction.category === BALANCE_CHANGE_CATEGORY &&
-    entryType.value === props.transaction.kind &&
+    entryType === props.transaction.kind &&
     !categories.includes(BALANCE_CHANGE_CATEGORY)
   ) {
     categories.push(BALANCE_CHANGE_CATEGORY);
@@ -236,10 +494,13 @@ const currentCategories = computed(() => {
   return categories;
 });
 
-watch(entryType, () => {
+watch(entryCategory, () => {
   if (!ready.value) return;
-  if (!currentCategories.value.includes(entryCategory.value)) {
-    entryCategory.value = currentCategories.value[0] ?? '';
+  if (
+    entryCategory.value === REFUND_CATEGORY &&
+    !refundCategories.value.includes(refundCategory.value)
+  ) {
+    refundCategory.value = refundCategories.value[0] ?? '';
   }
 });
 
@@ -249,14 +510,28 @@ async function saveEntry() {
   entryError.value = '';
   busy.value = true;
   try {
-    await updateTransaction(props.transaction, {
-      accounts: props.accounts,
-      kind: entryType.value,
-      category: entryCategory.value,
-      amount: entryAmount.value,
-      occurredOn: entryDate.value,
-      note: entryNote.value,
-    });
+    if (entryType === 'transfer') {
+      await updateTransfer(legs.outgoing, legs.incoming, {
+        accounts: props.accounts,
+        fromAccountId: fromAccountId.value,
+        toAccountId: toAccountId.value,
+        amount: entryAmount.value,
+        fromAmount: entryAmount.value,
+        toAmount: currenciesDiffer.value ? entryAdded.value : entryAmount.value,
+        occurredOn: entryDate.value,
+        note: entryNote.value,
+      });
+    } else {
+      await updateTransaction(props.transaction, {
+        accounts: props.accounts,
+        kind: entryType,
+        category: entryCategory.value,
+        refundCategory: refundCategory.value,
+        amount: entryAmount.value,
+        occurredOn: entryDate.value,
+        note: entryNote.value,
+      });
+    }
   } catch (error) {
     if (error?.name !== 'DataError') console.error(error);
     entryError.value = error.message || 'Could not save the transaction';

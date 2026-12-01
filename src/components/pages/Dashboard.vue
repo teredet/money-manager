@@ -2,6 +2,7 @@
   <AddTransaction
     v-if="adding"
     :accounts="accounts"
+    :initial-type="selectedTab"
     @cancel="adding = false"
     @saved="onTransactionSaved"
   />
@@ -10,6 +11,7 @@
     v-else-if="editingTransaction"
     :transaction="editingTransaction"
     :accounts="accounts"
+    :transactions="transactions"
     @cancel="editingTransaction = null"
     @saved="onTransactionChanged"
     @deleted="onTransactionChanged"
@@ -29,7 +31,7 @@
 
     <template v-else>
       <div class="mb-4 flex items-center justify-between gap-2">
-        <div class="grid w-full grid-cols-2 gap-2">
+        <div class="grid w-full grid-cols-3 gap-2">
           <button
             v-for="tab in tabs"
             :key="tab.id"
@@ -40,7 +42,9 @@
               selectedTab === tab.id
                 ? tab.id === 'expense'
                   ? 'border-red-500 bg-red-500/10 text-red-300'
-                  : 'border-green-500 bg-green-500/10 text-green-300'
+                  : tab.id === 'income'
+                    ? 'border-green-500 bg-green-500/10 text-green-300'
+                    : 'border-zinc-200 bg-white/10 text-white'
                 : 'border-zinc-700 bg-zinc-900 text-gray-300',
             ]"
           >
@@ -126,6 +130,46 @@
       >
         {{ transactionsError }}
       </p>
+      <div v-else-if="selectedTab === 'transfer'" class="space-y-3">
+        <button
+          v-for="item in transferRows"
+          :key="item.key"
+          type="button"
+          class="flex w-full items-center justify-between gap-3 rounded-lg bg-zinc-800/80 p-3 text-left"
+          @click="editingTransaction = item.outgoing"
+        >
+          <div class="min-w-0 flex-1 space-y-1">
+            <div class="flex items-center justify-between gap-3">
+              <span class="min-w-0 truncate font-medium text-white">{{
+                item.from
+              }}</span>
+              <span
+                v-if="!item.sameCurrency"
+                class="shrink-0 text-right font-semibold text-red-400"
+                >{{ item.removedText }}</span
+              >
+            </div>
+            <div v-if="item.to" class="flex items-center justify-between gap-3">
+              <span class="flex min-w-0 items-center gap-1.5">
+                <CornerDownRight class="h-4 w-4 shrink-0 text-zinc-400" />
+                <span class="min-w-0 truncate font-medium text-white">{{
+                  item.to
+                }}</span>
+              </span>
+              <span
+                v-if="!item.sameCurrency"
+                class="shrink-0 text-right font-semibold text-green-400"
+                >{{ item.addedText }}</span
+              >
+            </div>
+          </div>
+          <span
+            v-if="item.sameCurrency"
+            class="shrink-0 text-right font-semibold text-white"
+            >{{ item.removedText }}</span
+          >
+        </button>
+      </div>
       <div v-else-if="visibleCategories.length">
         <div v-if="selectedTab === 'expense'" class="space-y-3">
           <button
@@ -143,7 +187,7 @@
               <div class="mt-2 h-1 overflow-hidden rounded-full bg-zinc-700">
                 <div
                   class="h-full rounded-full bg-red-400"
-                  :style="{ width: item.share }"
+                  :style="{ width: item.total < 0n ? '0%' : item.share }"
                 ></div>
               </div>
             </div>
@@ -174,7 +218,7 @@
               <div class="mt-2 h-1 overflow-hidden rounded-full bg-zinc-700">
                 <div
                   class="h-full rounded-full bg-green-400"
-                  :style="{ width: item.share }"
+                  :style="{ width: item.total < 0n ? '0%' : item.share }"
                 ></div>
               </div>
             </div>
@@ -204,7 +248,7 @@
 
 <script setup>
 import { computed, onActivated, onDeactivated, onMounted, onUnmounted, ref, watch } from 'vue';
-import { ChevronLeft, ChevronRight } from 'lucide-vue-next';
+import { ChevronLeft, ChevronRight, CornerDownRight } from 'lucide-vue-next';
 import { asMinor, convertMinor, formatMinor, sharePercent } from '../../money.js';
 import { fetchUahRates } from '../../rates.js';
 import { listAccounts } from '../../data/accounts.js';
@@ -213,10 +257,12 @@ import AddTransaction from './AddTransaction.vue';
 import ChangeTransaction from './ChangeTransaction.vue';
 import TransactionsList from './TransactionsList.vue';
 import { tabBarHidden } from '../../shell.js';
+import { refundTarget, transferPrefix } from '../../data/validate.js';
 
 const tabs = [
   { id: 'expense', label: 'Expenses' },
   { id: 'income', label: 'Income' },
+  { id: 'transfer', label: 'Transfers' },
 ];
 
 const periods = [
@@ -327,28 +373,36 @@ function convertToUahMinor(amountMinor, currency) {
   return convertMinor(minor, code, 'UAH', rate) ?? 0n;
 }
 
+function signedUah(item) {
+  const amount = convertToUahMinor(item.amount_minor, item.currency);
+  return refundTarget(item.category) ? -amount : amount;
+}
+
 function compareMinorDesc(left, right) {
   if (left === right) return 0;
   return left > right ? -1 : 1;
 }
 
 const expenseCategories = computed(() => {
-  const rows = filteredTransactions.value.filter((t) => t.kind === 'expense');
+  const rows = filteredTransactions.value.filter(
+    (t) => t.kind === 'expense' && !transferPrefix(t.category),
+  );
   const total = rows.reduce(
-    (sum, item) => sum + convertToUahMinor(item.amount_minor, item.currency),
+    (sum, item) => sum + signedUah(item),
     0n,
   );
 
   const grouped = new Map();
   for (const item of rows) {
-    const existing = grouped.get(item.category) ?? {
-      name: item.category,
+    const name = refundTarget(item.category) ?? item.category;
+    const existing = grouped.get(name) ?? {
+      name,
       total: 0n,
       count: 0,
     };
-    existing.total += convertToUahMinor(item.amount_minor, item.currency);
+    existing.total += signedUah(item);
     existing.count += 1;
-    grouped.set(item.category, existing);
+    grouped.set(name, existing);
   }
 
   return [...grouped.values()]
@@ -363,22 +417,25 @@ const expenseCategories = computed(() => {
 });
 
 const incomeCategories = computed(() => {
-  const rows = filteredTransactions.value.filter((t) => t.kind === 'income');
+  const rows = filteredTransactions.value.filter(
+    (t) => t.kind === 'income' && !transferPrefix(t.category),
+  );
   const total = rows.reduce(
-    (sum, item) => sum + convertToUahMinor(item.amount_minor, item.currency),
+    (sum, item) => sum + signedUah(item),
     0n,
   );
 
   const grouped = new Map();
   for (const item of rows) {
-    const existing = grouped.get(item.category) ?? {
-      name: item.category,
+    const name = refundTarget(item.category) ?? item.category;
+    const existing = grouped.get(name) ?? {
+      name,
       total: 0n,
       count: 0,
     };
-    existing.total += convertToUahMinor(item.amount_minor, item.currency);
+    existing.total += signedUah(item);
     existing.count += 1;
-    grouped.set(item.category, existing);
+    grouped.set(name, existing);
   }
 
   return [...grouped.values()]
@@ -394,9 +451,9 @@ const incomeCategories = computed(() => {
 
 function totalForKind(kind) {
   return filteredTransactions.value
-    .filter((item) => item.kind === kind)
+    .filter((item) => item.kind === kind && !transferPrefix(item.category))
     .reduce(
-      (sum, item) => sum + convertToUahMinor(item.amount_minor, item.currency),
+      (sum, item) => sum + signedUah(item),
       0n,
     );
 }
@@ -406,6 +463,60 @@ const visibleCategories = computed(() =>
     ? expenseCategories.value
     : incomeCategories.value,
 );
+
+const transferRows = computed(() => {
+  const groups = new Map();
+  for (const row of filteredTransactions.value) {
+    const key = transferPrefix(row.category);
+    if (!key) continue;
+    const legs = groups.get(key) ?? [];
+    legs.push(row);
+    groups.set(key, legs);
+  }
+
+  return [...groups.values()].map((legs) => {
+    const outgoing =
+      legs.find((leg) => String(leg.category).endsWith(':out')) ?? legs[0];
+    const incoming =
+      legs.find((leg) => String(leg.category).endsWith(':in')) ?? null;
+    const from = accountName(outgoing?.account_id);
+    const to = incoming ? accountName(incoming.account_id) : '';
+    const removedText = formatMinor(
+      absoluteAmount(outgoing?.amount_minor),
+      outgoing?.currency || 'UAH',
+    );
+    const addedText = incoming
+      ? formatMinor(
+          absoluteAmount(incoming.amount_minor),
+          incoming.currency || outgoing?.currency || 'UAH',
+        )
+      : '';
+    const sameCurrency =
+      !incoming ||
+      (incoming.currency || outgoing?.currency) === outgoing?.currency;
+    return {
+      key: outgoing.category,
+      outgoing,
+      from,
+      to,
+      sameCurrency,
+      removedText,
+      addedText,
+    };
+  });
+});
+
+function accountName(accountId) {
+  return (
+    accounts.value.find((account) => String(account.id) === String(accountId))
+      ?.name || 'Account'
+  );
+}
+
+function absoluteAmount(value) {
+  const minor = asMinor(value) ?? 0n;
+  return minor < 0n ? -minor : minor;
+}
 
 const incomeMinor = computed(() => totalForKind('income'));
 const expenseMinor = computed(() => totalForKind('expense'));
@@ -428,11 +539,17 @@ const editingTransaction = ref(null);
 
 const transactionList = computed(() => {
   const kind = activeTransactionKind.value ?? selectedTab.value;
-  let rows = filteredTransactions.value.filter((item) => item.kind === kind);
+  let rows = filteredTransactions.value.filter((item) =>
+    kind === 'transfer'
+      ? transferPrefix(item.category)
+      : item.kind === kind && !transferPrefix(item.category),
+  );
 
   if (activeTransactionCategory.value) {
     rows = rows.filter(
-      (item) => item.category === activeTransactionCategory.value,
+      (item) =>
+        (refundTarget(item.category) ?? item.category) ===
+        activeTransactionCategory.value,
     );
   }
 

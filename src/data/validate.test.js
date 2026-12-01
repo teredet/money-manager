@@ -5,6 +5,7 @@ import {
   accountUpdateWrite,
   transactionUpdateWrite,
   transactionWrite,
+  transferWrite,
   validateNote,
 } from './validate.js';
 
@@ -255,6 +256,131 @@ test('keeps a balance-change category only on a balance-change transaction', () 
     ).error,
     'Category does not match the transaction type',
   );
+});
+
+test('stores a refund as the other type with a reversed amount', () => {
+  const result = transactionWrite(
+    expense({ category: 'Refund', refundCategory: 'Salary', amount: '10' }),
+  );
+
+  assert.equal(result.ok, true);
+  assert.equal(result.value.kind, 'income');
+  assert.equal(result.value.category, 'Refund:Salary');
+  assert.equal(result.value.amount_minor, '1000');
+});
+
+test('rejects a refund aimed at the same type', () => {
+  assert.equal(
+    transactionWrite(expense({ category: 'Refund' })).error,
+    'Select a category',
+  );
+  assert.equal(
+    transactionWrite(expense({ category: 'Refund', refundCategory: 'Food' }))
+      .error,
+    'Category does not match the transaction type',
+  );
+});
+
+test('refuses to change the transaction type', () => {
+  assert.equal(
+    transactionUpdateWrite(
+      { id: 7, account_id: 1, kind: 'expense', category: 'Food', amount_minor: '1000' },
+      expense({ kind: 'income', category: 'Salary' }),
+    ).error,
+    'Type cannot be changed',
+  );
+});
+
+test('keeps a refund on the type it reverses', () => {
+  const result = transactionUpdateWrite(
+    {
+      id: 7,
+      account_id: 1,
+      kind: 'income',
+      category: 'Refund:Salary',
+      amount_minor: '1000',
+    },
+    expense({
+      kind: 'expense',
+      category: 'Refund',
+      refundCategory: 'Freelance',
+      amount: '4',
+    }),
+  );
+
+  assert.equal(result.ok, true);
+  assert.equal(result.value.patch.kind, 'income');
+  assert.equal(result.value.patch.category, 'Refund:Freelance');
+  assert.equal(result.value.patch.amount_minor, '400');
+});
+
+test('writes a transfer out of one account and into another', () => {
+  const result = transferWrite(
+    {
+      accounts,
+      fromAccountId: 1,
+      toAccountId: '1',
+      amount: '5',
+      occurredOn: '2026-12-01',
+      note: '',
+    },
+    'Transfer:pair',
+  );
+  assert.equal(result.error, 'Choose a different account');
+
+  const moved = transferWrite(
+    {
+      accounts,
+      fromAccountId: 1,
+      toAccountId: 2,
+      fromAmount: '5',
+      occurredOn: '2026-12-01',
+      note: 'move',
+    },
+    'Transfer:pair',
+  );
+  assert.equal(moved.error, 'Enter the amount to add');
+
+  const exchanged = transferWrite(
+    {
+      accounts,
+      fromAccountId: 1,
+      toAccountId: 2,
+      fromAmount: '5',
+      toAmount: '10',
+      occurredOn: '2026-12-01',
+      note: 'move',
+    },
+    'Transfer:pair',
+  );
+  assert.equal(exchanged.ok, true);
+  assert.equal(exchanged.value.out.amount_minor, '500');
+  assert.equal(exchanged.value.in.amount_minor, '1000');
+  assert.equal(exchanged.value.in.account_id, 2);
+
+  const sameCurrency = transferWrite(
+    {
+      accounts: [
+        accounts[0],
+        { id: 3, currency: 'UAH', amount_minor: '0', name: 'Card' },
+      ],
+      fromAccountId: 1,
+      toAccountId: 3,
+      amount: '5',
+      occurredOn: '2026-12-01',
+      note: 'move',
+    },
+    'Transfer:pair',
+  );
+  assert.equal(sameCurrency.ok, true);
+  assert.equal(sameCurrency.value.out.kind, 'expense');
+  assert.equal(sameCurrency.value.out.amount_minor, '500');
+  assert.equal(sameCurrency.value.out.category, 'Transfer:pair:out');
+  assert.equal(sameCurrency.value.in.account_id, 3);
+  assert.equal(sameCurrency.value.in.amount_minor, '500');
+  assert.equal(sameCurrency.value.in.kind, 'income');
+  assert.equal(sameCurrency.value.in.category, 'Transfer:pair:in');
+  assert.equal(sameCurrency.value.out.note, 'move');
 });
 
 test('rejects a balance-change category from the transaction form', () => {
